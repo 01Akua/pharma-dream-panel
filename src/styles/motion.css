@@ -1,0 +1,220 @@
+/* ============================================================
+   MOVIMIENTO — selección, hover y entradas de sección
+   Todo respeta prefers-reduced-motion (regla global en base.css).
+   ============================================================ */
+:root { --spring: cubic-bezier(.34, 1.45, .64, 1); --ease-out: cubic-bezier(.16, 1, .3, 1); }
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes title-in { from { opacity: 0; transform: translateY(.45em); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(-12% -3% -24% -3%); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes crumb-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes sheen { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.9) translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Entrada de cada sección (escalonada) ---------- */
+.page > * { animation: rise-in .8s var(--ease-out) both; }
+.page > .page-head { animation: none; }
+.page-head h1 { animation: title-in .95s var(--ease-out) .05s both; }
+.page-head p { animation: rise-in .8s var(--ease-out) .22s both; }
+.page-head .actions { animation: rise-in .8s var(--ease-out) .3s both; }
+.grid > *, .pgrid > *, .legend > *, .chips > *, .chip-row > * { animation: rise-in .7s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms + 120ms); }
+.list > * { animation: fade-in .6s ease both; animation-delay: calc(var(--i, 0) * 55ms + 200ms); }
+.t tbody tr, .ocard, .setrow { animation: rise-in .55s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 38ms + 160ms); }
+.kcard { animation: pop-in .5s var(--ease-out) both; }
+.timeline > .tl { animation: fade-in .5s ease both; animation-delay: calc(var(--i, 0) * 70ms + 250ms); }
+.drawer-body > * { animation: rise-in .7s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms + 120ms); }
+.hbar { animation: fade-in .5s ease both; animation-delay: calc(var(--i, 0) * 70ms + 250ms); }
+.topbar .crumb { animation: crumb-in .55s var(--ease-out) both; }
+.tabpane { animation: rise-in .6s var(--ease-out) both; }
+
+/* ---------- Navegación lateral: indicador deslizante + hover ---------- */
+.nav-list { position: relative; display: grid; gap: 2px; }
+.nav-list::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--ind-h, 0); transform: translateY(var(--ind-y, 0)); border-radius: var(--r-md); background: linear-gradient(90deg, var(--accent-soft), color-mix(in srgb, var(--accent-soft) 40%, transparent)); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); opacity: 0; transition: transform .6s var(--spring), height .45s var(--ease-out), opacity .3s; pointer-events: none; }
+.nav-list::after { content: ""; position: absolute; left: -16px; width: 3px; top: 0; height: calc(var(--ind-h, 0px) - 18px); margin-top: 9px; border-radius: 0 3px 3px 0; background: var(--accent); transform: translateY(var(--ind-y, 0)); opacity: 0; transition: transform .6s var(--spring), height .45s var(--ease-out), opacity .3s; box-shadow: 0 0 14px var(--accent); pointer-events: none; }
+.nav-list[data-ready] ::before, .nav-list[data-ready]::before, .nav-list[data-ready]::after { opacity: 1; }
+.nav-item { overflow: hidden; isolation: isolate; }
+.nav-item[aria-current="page"], .nav-item[aria-current="page"]::before { background: transparent; }
+.nav-item[aria-current="page"]::before { display: none; }
+.nav-item::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(90deg, var(--bg-hover), transparent 85%); opacity: 0; transform: translateX(-14px); transition: opacity .3s, transform .45s var(--ease-out); }
+.nav-item:hover::after { opacity: 1; transform: none; }
+.nav-item { --b: 1; }
+.nav-item[aria-current="page"] { --b: 1.06; }
+.nav-item svg { transform: scale(calc(var(--k, 1) * var(--b))) translateX(calc((var(--k, 1) - 1) * 7px)); transform-origin: left center; transition: transform .22s var(--ease-out), color .25s; }
+.nav-item:hover svg, .nav-item[aria-current="page"] svg { color: var(--accent-deep); }
+.nav-item .nav-label { transition: transform .3s var(--ease-out); transform: translateX(calc((var(--k, 1) - 1) * 14px)); }
+.nav-item[aria-current="page"] { color: var(--ink); font-weight: 600; }
+.nav-badge { transition: transform .4s var(--spring); } .nav-item:hover .nav-badge { transform: scale(1.12); }
+.brand-mark { transition: transform .6s var(--spring), box-shadow .4s; } .brand:hover .brand-mark { transform: rotate(-8deg) scale(1.06); box-shadow: var(--shadow-md); }
+.user-card { transition: border-color .3s, box-shadow .3s, transform .4s var(--ease-out); } .user-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+
+/* ---------- Barra inferior (móvil): píldora deslizante ---------- */
+.bottom-nav { position: fixed; }
+.bottom-nav::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 0; width: var(--ind-w, 0); transform: translateX(var(--ind-x, 0)); border-radius: 16px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent); transition: transform .55s var(--spring), width .4s var(--ease-out); opacity: 0; pointer-events: none; }
+.bottom-nav[data-ready]::before { opacity: 1; }
+.bottom-nav button[aria-current="page"] { background: transparent; }
+.bottom-nav button svg { transition: transform .45s var(--spring); } .bottom-nav button[aria-current="page"] svg { transform: translateY(-2px) scale(1.12); } .bottom-nav button:active svg { transform: scale(.88); }
+
+/* ---------- Hover de tarjetas y secciones ---------- */
+.card { transition: transform .45s var(--ease-out), box-shadow .45s var(--ease-out), border-color .3s; }
+.kpi:hover, .pcard:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); }
+.kpi { overflow: hidden; }
+.kpi::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--accent) 16%, transparent) 50%, transparent 70%); transform: translateX(-120%) skewX(-18deg); pointer-events: none; }
+.kpi:hover::after { animation: sheen 1.1s var(--ease-out); }
+.kpi .value { transition: letter-spacing .5s var(--ease-out), color .3s; } .kpi:hover .value { letter-spacing: .005em; }
+.kpi .label svg { transition: transform .5s var(--spring); } .kpi:hover .label svg { transform: rotate(-12deg) scale(1.2); }
+section.card:hover { box-shadow: var(--shadow-md); }
+.card-head h2 { transition: transform .4s var(--ease-out); } section.card:hover > .card-head h2 { transform: translateX(3px); }
+.list-row { position: relative; transition: background .25s, padding-left .35s var(--ease-out); }
+button.list-row:hover { padding-left: 28px; } button.list-row::before { content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); transform: scaleY(0); transition: transform .35s var(--spring); } button.list-row:hover::before { transform: scaleY(1); }
+.t tbody tr { transition: background .2s, transform .3s var(--ease-out), box-shadow .3s; }
+.t tbody tr:hover { background: linear-gradient(90deg, var(--accent-soft), var(--bg-hover) 60%); box-shadow: inset 3px 0 0 var(--accent); }
+.t .id button { transition: color .2s, letter-spacing .35s var(--ease-out); } .t tr:hover .id button { color: var(--accent-deep); letter-spacing: .02em; }
+.chip, .seg button, .btn { transition: transform .3s var(--spring), background .25s, box-shadow .3s, border-color .25s, color .25s; }
+.chip:hover { transform: translateY(-2px); } .chip:active { transform: scale(.96); } .seg button:hover { color: var(--ink); }
+.btn:hover { transform: translateY(-2px); } .btn-primary:hover { box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--primary) 70%, transparent); }
+.icon-btn:hover { transform: translateY(-2px) rotate(8deg); } .icon-btn:active { transform: scale(.92); }
+.kcard { transition: transform .35s var(--spring), box-shadow .3s, border-color .3s; }
+.col { transition: border-color .25s, background .25s, box-shadow .3s; } .col:hover { box-shadow: var(--shadow-sm); }
+.pimg { transition: transform .6s var(--ease-out); } .pcard:hover .pimg svg { transform: scale(1.12) rotate(-5deg); } .pimg svg { transition: transform .7s var(--spring); }
+.stock-bar i { transform-origin: left; animation: grow-x 1s var(--ease-out) .3s both; } @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.persona { transition: all .4s var(--spring); } .persona:hover { transform: translateY(-3px) scale(1.01); }
+.step i { transition: all .5s var(--spring); }
+.timeline .tl i { transition: transform .35s var(--spring); } .timeline .tl:hover i { transform: scale(1.25); }
+
+/* ---------- Gráficos: dibujo al entrar ---------- */
+.draw-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.7s var(--ease-out) .2s forwards; }
+.area-in { animation: fade-in 1.2s ease .6s both; }
+.bar-in { transform-box: fill-box; transform-origin: 50% 100%; animation: grow-y .9s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 16ms + .15s); }
+.hbar .bar i { transform-origin: left; animation: grow-x 1.1s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 80ms + .3s); }
+
+/* Índices de escalonado */
+.grid > :nth-child(1) { --i: 0; }
+.grid > :nth-child(2) { --i: 1; }
+.grid > :nth-child(3) { --i: 2; }
+.grid > :nth-child(4) { --i: 3; }
+.grid > :nth-child(5) { --i: 4; }
+.grid > :nth-child(6) { --i: 5; }
+.grid > :nth-child(7) { --i: 6; }
+.grid > :nth-child(8) { --i: 7; }
+.grid > :nth-child(9) { --i: 8; }
+.grid > :nth-child(10) { --i: 9; }
+.grid > :nth-child(11) { --i: 10; }
+.grid > :nth-child(12) { --i: 11; }
+.pgrid > :nth-child(1) { --i: 0; }
+.pgrid > :nth-child(2) { --i: 1; }
+.pgrid > :nth-child(3) { --i: 2; }
+.pgrid > :nth-child(4) { --i: 3; }
+.pgrid > :nth-child(5) { --i: 4; }
+.pgrid > :nth-child(6) { --i: 5; }
+.pgrid > :nth-child(7) { --i: 6; }
+.pgrid > :nth-child(8) { --i: 7; }
+.pgrid > :nth-child(9) { --i: 8; }
+.pgrid > :nth-child(10) { --i: 9; }
+.pgrid > :nth-child(11) { --i: 10; }
+.pgrid > :nth-child(12) { --i: 11; }
+.legend > :nth-child(1) { --i: 0; }
+.legend > :nth-child(2) { --i: 1; }
+.legend > :nth-child(3) { --i: 2; }
+.legend > :nth-child(4) { --i: 3; }
+.legend > :nth-child(5) { --i: 4; }
+.legend > :nth-child(6) { --i: 5; }
+.legend > :nth-child(7) { --i: 6; }
+.legend > :nth-child(8) { --i: 7; }
+.legend > :nth-child(9) { --i: 8; }
+.legend > :nth-child(10) { --i: 9; }
+.legend > :nth-child(11) { --i: 10; }
+.legend > :nth-child(12) { --i: 11; }
+.chips > :nth-child(1) { --i: 0; }
+.chips > :nth-child(2) { --i: 1; }
+.chips > :nth-child(3) { --i: 2; }
+.chips > :nth-child(4) { --i: 3; }
+.chips > :nth-child(5) { --i: 4; }
+.chips > :nth-child(6) { --i: 5; }
+.chips > :nth-child(7) { --i: 6; }
+.chips > :nth-child(8) { --i: 7; }
+.chips > :nth-child(9) { --i: 8; }
+.chips > :nth-child(10) { --i: 9; }
+.chips > :nth-child(11) { --i: 10; }
+.chips > :nth-child(12) { --i: 11; }
+.list > :nth-child(1) { --i: 0; }
+.list > :nth-child(2) { --i: 1; }
+.list > :nth-child(3) { --i: 2; }
+.list > :nth-child(4) { --i: 3; }
+.list > :nth-child(5) { --i: 4; }
+.list > :nth-child(6) { --i: 5; }
+.list > :nth-child(7) { --i: 6; }
+.list > :nth-child(8) { --i: 7; }
+.list > :nth-child(9) { --i: 8; }
+.list > :nth-child(10) { --i: 9; }
+.list > :nth-child(11) { --i: 10; }
+.list > :nth-child(12) { --i: 11; }
+.drawer-body > :nth-child(1) { --i: 0; }
+.drawer-body > :nth-child(2) { --i: 1; }
+.drawer-body > :nth-child(3) { --i: 2; }
+.drawer-body > :nth-child(4) { --i: 3; }
+.drawer-body > :nth-child(5) { --i: 4; }
+.drawer-body > :nth-child(6) { --i: 5; }
+.drawer-body > :nth-child(7) { --i: 6; }
+.drawer-body > :nth-child(8) { --i: 7; }
+.drawer-body > :nth-child(9) { --i: 8; }
+.drawer-body > :nth-child(10) { --i: 9; }
+.drawer-body > :nth-child(11) { --i: 10; }
+.drawer-body > :nth-child(12) { --i: 11; }
+.timeline > :nth-child(1) { --i: 0; }
+.timeline > :nth-child(2) { --i: 1; }
+.timeline > :nth-child(3) { --i: 2; }
+.timeline > :nth-child(4) { --i: 3; }
+.timeline > :nth-child(5) { --i: 4; }
+.timeline > :nth-child(6) { --i: 5; }
+.timeline > :nth-child(7) { --i: 6; }
+.timeline > :nth-child(8) { --i: 7; }
+.timeline > :nth-child(9) { --i: 8; }
+.timeline > :nth-child(10) { --i: 9; }
+.timeline > :nth-child(11) { --i: 10; }
+.timeline > :nth-child(12) { --i: 11; }
+.t tbody tr:nth-child(1) { --i: 0; }
+.t tbody tr:nth-child(2) { --i: 1; }
+.t tbody tr:nth-child(3) { --i: 2; }
+.t tbody tr:nth-child(4) { --i: 3; }
+.t tbody tr:nth-child(5) { --i: 4; }
+.t tbody tr:nth-child(6) { --i: 5; }
+.t tbody tr:nth-child(7) { --i: 6; }
+.t tbody tr:nth-child(8) { --i: 7; }
+.t tbody tr:nth-child(9) { --i: 8; }
+.t tbody tr:nth-child(10) { --i: 9; }
+.t tbody tr:nth-child(11) { --i: 10; }
+.t tbody tr:nth-child(12) { --i: 11; }
+.t tbody tr:nth-child(13) { --i: 12; }
+.t tbody tr:nth-child(14) { --i: 13; }
+.setrow:nth-child(1) { --i: 0; }
+.setrow:nth-child(2) { --i: 1; }
+.setrow:nth-child(3) { --i: 2; }
+.setrow:nth-child(4) { --i: 3; }
+.setrow:nth-child(5) { --i: 4; }
+.setrow:nth-child(6) { --i: 5; }
+.setrow:nth-child(7) { --i: 6; }
+.setrow:nth-child(8) { --i: 7; }
+.setrow:nth-child(9) { --i: 8; }
+.setrow:nth-child(10) { --i: 9; }
+.setrow:nth-child(11) { --i: 10; }
+.setrow:nth-child(12) { --i: 11; }
+.ocard:nth-child(1) { --i: 0; }
+.ocard:nth-child(2) { --i: 1; }
+.ocard:nth-child(3) { --i: 2; }
+.ocard:nth-child(4) { --i: 3; }
+.ocard:nth-child(5) { --i: 4; }
+.ocard:nth-child(6) { --i: 5; }
+.ocard:nth-child(7) { --i: 6; }
+.ocard:nth-child(8) { --i: 7; }
+.ocard:nth-child(9) { --i: 8; }
+.ocard:nth-child(10) { --i: 9; }
+.ocard:nth-child(11) { --i: 10; }
+.ocard:nth-child(12) { --i: 11; }
+.t tbody tr:nth-child(n+15), .list > :nth-child(n+13) { --i: 12; }
+
+/* ---------- Desenfoque de foco: al abrir cajón, paleta o diálogo se desenfoca todo lo demás ---------- */
+.sidebar, .main, .bottom-nav { transition: filter .6s var(--ease-out), opacity .6s; }
+.app.is-focus > .sidebar, .app.is-focus > .main, .app.is-focus > .bottom-nav { filter: blur(5px) saturate(.88); }
+.scrim { -webkit-backdrop-filter: none; backdrop-filter: none; }

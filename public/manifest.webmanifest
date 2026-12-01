@@ -1,0 +1,17 @@
+{
+  "name": "Pharma Dream — Panel de Pedidos",
+  "short_name": "PD Pedidos",
+  "description": "Control de pedidos, inventario y notificaciones de Pharma Dream.",
+  "lang": "es-CO",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f2e9",
+  "theme_color": "#2f3a23",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

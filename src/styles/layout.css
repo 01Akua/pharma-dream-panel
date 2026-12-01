@@ -1,0 +1,129 @@
+/* ============================================================
+   DISTRIBUCIÓN — ritmo, aire y reacomodo automático
+   Escala fluida (clamp) + consultas de contenedor: cada tarjeta se adapta a SU ancho,
+   no solo al de la ventana, para que el texto nunca se amontone.
+   ============================================================ */
+:root { --sp-1: 6px; --sp-2: 12px; --sp-3: 18px; --sp-4: 26px; --sp-5: 38px; }
+
+/* ---------- Página y encabezados ---------- */
+.page { padding: clamp(22px, 3.4vw, 54px); gap: clamp(28px, 3.2vw, 44px); max-width: 1500px; }
+.page-head { gap: 18px 28px; padding-bottom: 4px; }
+.page-head h1 { font-size: clamp(38px, 4.4vw, 58px); line-height: 1.02; letter-spacing: -.014em; }
+.page-head p { margin-top: 12px; max-width: 64ch; font-size: 15.5px; line-height: 1.7; }
+.topbar { padding: 0 clamp(18px, 3vw, 44px); }
+.topbar .crumb { font-size: 24px; font-weight: 600; letter-spacing: -.005em; }
+
+/* ---------- Tarjetas: más espacio interior ---------- */
+.card { container-type: inline-size; border-radius: 22px; }
+.card-head { padding: 26px 28px 0; gap: 14px; flex-wrap: wrap; }
+.card-head h2 { font-size: 26px; } .card-head .sub { font-size: 13.5px; margin-top: 2px; }
+.card-pad { padding: 26px 28px 28px; }
+.kpi { padding: 26px 28px; gap: 12px; }
+.kpi .label { font-size: 13px; letter-spacing: .03em; text-transform: uppercase; font-weight: 600; color: var(--ink-soft); }
+.kpi .value { font-size: clamp(34px, 3vw, 46px); font-weight: 600; line-height: 1; letter-spacing: -.01em; }
+.kpi .delta { font-size: 13px; margin-top: 2px; }
+.list-row { padding: 17px 28px; gap: 16px; } .list-row small { margin-top: 3px; line-height: 1.45; font-size: 12.5px; } .list-row b { line-height: 1.35; }
+.empty { padding: 64px 28px; gap: 12px; } .empty h3 { font-size: 24px; } .empty p { max-width: 38ch; line-height: 1.65; }
+.setrow { padding: 20px 28px; gap: 18px; } .setrow small { margin-top: 3px; line-height: 1.5; max-width: 60ch; }
+.hbar { padding: 11px 28px; gap: 16px; }
+
+/* ---------- Rejillas que se reacomodan solas ---------- */
+.grid { gap: clamp(16px, 1.9vw, 28px); }
+.page > .grid.g-3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
+.g-21 { grid-template-columns: minmax(0, 1.9fr) minmax(min(100%, 320px), 1fr); }
+.pgrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: clamp(16px, 1.9vw, 26px); }
+
+/* ---------- Tablas con más aire y columnas que se retiran por prioridad ---------- */
+.t th { padding: 17px 20px; font-size: 11px; letter-spacing: .12em; }
+.t td { padding: 19px 20px; line-height: 1.45; }
+.t .faint, .t small { font-size: 12.5px; }
+.pager { padding: 16px 24px; }
+@container (max-width: 1180px) { .hide-lg { display: none; } }
+@container (max-width: 940px) { .hide-md { display: none; } }
+
+/* ---------- Consultas de contenedor: cada tarjeta se ajusta a su ancho ---------- */
+@container (max-width: 300px) {
+  .kpi { padding: 22px; } .kpi .spark { display: none; } .kpi .value { font-size: 34px; } .kpi .label { font-size: 12px; }
+}
+@container (max-width: 440px) {
+  .card-head { padding: 22px 22px 0; } .card-pad { padding: 22px; } .list-row { padding: 15px 22px; flex-wrap: wrap; row-gap: 8px; }
+  .hbar { grid-template-columns: minmax(0, 1fr) auto; padding: 11px 22px; } .hbar .bar { grid-column: 1 / -1; order: 3; }
+  .setrow { flex-wrap: wrap; padding: 18px 22px; }
+}
+@container (max-width: 360px) { .list-row .grow { flex-basis: 100%; order: 2; } .list-row .badge { order: 3; } }
+
+/* ---------- Navegación y barra superior ---------- */
+.sidebar { padding: 22px 16px; gap: 8px; }
+.brand { padding: 6px 10px 24px; gap: 14px; }
+.brand-name { font-size: 22px; font-weight: 600; letter-spacing: -.005em; } .brand-sub { font-size: 10.5px; letter-spacing: .16em; margin-top: 2px; }
+.nav-sec { padding: 16px 14px 8px; font-size: 10.5px; letter-spacing: .2em; }
+.nav-item { padding: 12px 14px; font-size: 14.5px; gap: 14px; border-radius: 14px; }
+.user-meta b { font-size: 13.5px; } .user-meta span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; max-width: 150px; }
+.user-card { padding: 12px; gap: 12px; }
+.search-btn { height: 44px; min-width: min(340px, 30vw); }
+.icon-btn { width: 44px; height: 44px; }
+@media (max-width: 1240px) { .live-pill { display: none; } .search-btn { min-width: 0; width: 44px; padding: 0; justify-content: center; } .search-btn span, .search-btn .kbd { display: none; } }
+
+/* ---------- Botones, campos, chips ---------- */
+.btn { height: 44px; padding: 0 20px; font-size: 14px; letter-spacing: .01em; } .btn-sm { height: 34px; padding: 0 14px; font-size: 13px; } .btn-lg { height: 52px; font-size: 15px; padding: 0 28px; }
+.input, .select { height: 44px; padding: 0 14px; font-size: 15px; } textarea.input { padding: 12px 14px; min-height: 96px; line-height: 1.6; }
+.chip { height: 38px; padding: 0 16px; font-size: 14px; } .seg button { padding: 8px 16px; font-size: 13.5px; }
+.badge { height: 26px; padding: 0 12px; font-size: 12.5px; letter-spacing: .01em; }
+.chips { gap: 10px; } .toolbar { gap: 14px; }
+.field { gap: 8px; } .field > span { font-size: 12.5px; letter-spacing: .02em; }
+
+/* ---------- Cajón de detalle: secciones respiradas y reacomodo por ancho ---------- */
+.drawer { width: min(620px, calc(100vw - 20px)); }
+.drawer-head { padding: 26px 30px 20px; } .drawer-head h2 { font-size: 34px; letter-spacing: -.01em; }
+.drawer-body { padding: 28px 30px 36px; gap: 34px; container-type: inline-size; }
+.drawer-foot { padding: 18px 30px calc(18px + var(--safe-b)); gap: 12px; }
+.sec-title { display: flex; align-items: center; gap: 14px; font-size: 11px; letter-spacing: .2em; margin-bottom: 16px; }
+.sec-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.kv { grid-template-columns: 120px 1fr; gap: 12px 18px; font-size: 14.5px; line-height: 1.55; }
+@container (max-width: 460px) { .kv { grid-template-columns: 1fr; gap: 2px 0; } .kv dt { margin-top: 12px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; } .kv dt:first-child { margin-top: 0; } .drawer-body .g-2 { grid-template-columns: 1fr; } }
+.stepper .step { font-size: 12px; line-height: 1.3; padding: 0 2px; }
+.tl { padding-bottom: 22px; gap: 16px; } .tl p { line-height: 1.6; margin-top: 4px; }
+.dialog { padding: 32px; border-radius: 26px; } .dialog h2 { font-size: 30px; } .dialog p { line-height: 1.7; } .dialog .row { margin-top: 28px; }
+
+/* ---------- Tablero, productos, gráficos ---------- */
+.board { gap: 18px; padding-bottom: 12px; grid-template-columns: repeat(4, minmax(250px, 1fr)); }
+.col-head { padding: 18px 18px 12px; font-size: 15px; } .col-sum { padding: 0 18px 14px; font-size: 12.5px; } .col-body { padding: 0 12px 16px; gap: 12px; }
+.kcard { padding: 16px 18px; gap: 10px; border-radius: 16px; } .kcard .meta { font-size: 12.5px; line-height: 1.5; }
+.pcard { padding: 20px; gap: 16px; border-radius: 22px; } .pcard b { line-height: 1.35; }
+.legend { gap: 12px; font-size: 14px; } .chart text { font-size: 12.5px; }
+.card .table-wrap { border-radius: 0; }
+
+/* ---------- Login y repartidor ---------- */
+.login-card { gap: 24px; } .login-card h2 { font-size: 40px; } .persona { padding: 16px 18px; gap: 16px; } .persona small { margin-top: 2px; line-height: 1.45; }
+.dcard { padding: 22px; gap: 18px; } .dcard .addr { font-size: 16.5px; line-height: 1.45; }
+
+/* ---------- Móvil: reacomodo conservando la elegancia ---------- */
+@media (max-width: 900px) {
+  .page { padding: 20px 18px 28px; gap: 26px; } .page-head h1 { font-size: clamp(34px, 9vw, 44px); } .page-head .actions { margin-left: 0; width: 100%; }
+  .page-head .actions .btn { flex: 1 1 auto; }
+  .card-head { padding: 22px 22px 0; } .kpi { padding: 22px; } .list-row { padding: 15px 22px; }
+  .drawer-head { padding: 22px 22px 16px; } .drawer-body { padding: 22px 22px 32px; gap: 28px; } .drawer-foot { padding: 14px 22px calc(14px + var(--safe-b)); }
+  .drawer-foot .btn-lg { flex: 1 1 100%; }
+  .topbar .crumb { font-size: 21px; }
+}
+@media (max-width: 560px) { .g-4 { grid-template-columns: 1fr 1fr; } .kpi .value { font-size: 30px; } .kpi .label { font-size: 11.5px; letter-spacing: .02em; } }
+
+/* ---------- Cifras: siempre numerales alineados (lining) y tabulares en la fuente de títulos ---------- */
+h1, h2, h3, .display, .kpi .value, .brand-name, .crumb, .loader-pct, .stepnum input, .stats b, .col-head, .msg b {
+  font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1, "tnum" 1, "kern" 1;
+}
+
+/* ---------- Rejilla de indicadores: 4 → 2 → 1 columnas según el ancho de la PÁGINA (sin huérfanos) ---------- */
+.page { container-type: inline-size; container-name: page; }
+.g-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@container page (max-width: 980px) { .g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g-21 { grid-template-columns: 1fr; } }
+@container page (max-width: 640px) { .page > .grid.g-3 { grid-template-columns: 1fr; } }
+@container page (max-width: 340px) { .g-4 { grid-template-columns: 1fr; } }
+.kpi { align-content: start; } .g-4 .kpi { min-height: 148px; }
+.topbar .crumb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* ---------- Tablas: una línea por celda, recorte elegante y aire horizontal ---------- */
+.t td, .t th { white-space: nowrap; padding-left: 18px; padding-right: 18px; }
+.t td .cell-clip { display: block; max-width: clamp(150px, 16vw, 260px); overflow: hidden; text-overflow: ellipsis; }
+.t td.wrap { white-space: normal; }
+.t td b { display: block; }

@@ -1,0 +1,84 @@
+/* ============================================================
+   PHARMA DREAM · Panel de Pedidos — tokens y base
+   Marca real del cliente: crema, bosque, oliva, salvia, dorado.
+   Tipografía del cliente (no se cambia): Fraunces (títulos/cifras) + Inter (interfaz).
+   ============================================================ */
+:root, [data-theme="light"] {
+  --bg: #f7f2e9; --bg-elev: #fffdf8; --bg-sunk: #efe6d6; --bg-hover: rgba(47, 58, 35, .05);
+  --line: rgba(47, 58, 35, .12); --line-strong: rgba(47, 58, 35, .22);
+  --ink: #25271d; --ink-soft: #5b5d4f; --ink-faint: #8a8b79;
+  --primary: #2f3a23; --on-primary: #f7f2e9; --primary-hover: #3e4a2e;
+  --accent: #c2a14e; --accent-deep: #8c6f22; --accent-soft: rgba(194, 161, 78, .16);
+  --sage: #8a9a6b; --olive: #5a6b3b;
+  --ok: #4f7a34; --ok-bg: rgba(79, 122, 52, .13);
+  --warn: #9a6a12; --warn-bg: rgba(201, 150, 43, .17);
+  --bad: #a8453d; --bad-bg: rgba(168, 69, 61, .12);
+  --info: #3d6a82; --info-bg: rgba(61, 106, 130, .12);
+  --s-recibido: #5f7f98; --s-preparacion: #c9962b; --s-enviado: #3f8585; --s-entregado: #5b8a3a; --s-cancelado: #b5524a;
+  --glass-bg: rgba(255, 253, 248, .66); --glass-line: rgba(47, 58, 35, .12); --glass-hi: rgba(255, 255, 255, .8);
+  --shadow-sm: 0 1px 2px rgba(47, 58, 35, .08), 0 2px 8px -2px rgba(47, 58, 35, .08);
+  --shadow-md: 0 10px 34px -14px rgba(47, 58, 35, .28);
+  --shadow-lg: 0 30px 80px -24px rgba(47, 58, 35, .42);
+  --chart-grid: rgba(47, 58, 35, .08);
+  --scrim: rgba(37, 39, 29, .38);
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #121810; --bg-elev: #1b2316; --bg-sunk: #0d120b; --bg-hover: rgba(247, 242, 233, .06);
+  --line: rgba(247, 242, 233, .1); --line-strong: rgba(247, 242, 233, .2);
+  --ink: #f1ece0; --ink-soft: #b9bba8; --ink-faint: #868874;
+  --primary: #c2a14e; --on-primary: #1b2113; --primary-hover: #d6bd7c;
+  --accent: #d6bd7c; --accent-deep: #d6bd7c; --accent-soft: rgba(214, 189, 124, .14);
+  --sage: #a3b385; --olive: #8a9a6b;
+  --ok: #8fc26a; --ok-bg: rgba(143, 194, 106, .14);
+  --warn: #e0b250; --warn-bg: rgba(224, 178, 80, .15);
+  --bad: #e58b82; --bad-bg: rgba(229, 139, 130, .14);
+  --info: #86b3cc; --info-bg: rgba(134, 179, 204, .14);
+  --s-recibido: #86a8c0; --s-preparacion: #e0b250; --s-enviado: #6bb5b5; --s-entregado: #8fc26a; --s-cancelado: #e58b82;
+  --glass-bg: rgba(27, 35, 22, .62); --glass-line: rgba(247, 242, 233, .14); --glass-hi: rgba(247, 242, 233, .22);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4); --shadow-md: 0 12px 34px -14px rgba(0, 0, 0, .7); --shadow-lg: 0 30px 80px -20px rgba(0, 0, 0, .8);
+  --chart-grid: rgba(247, 242, 233, .08); --scrim: rgba(0, 0, 0, .55);
+  color-scheme: dark;
+}
+:root {
+  --font-sans: "IBM Plex Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Source Serif 4 Variable", "Source Serif 4", Georgia, "Times New Roman", serif;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 18px; --ease: cubic-bezier(.22, 1, .36, 1);
+  --sidebar-w: 272px; --topbar-h: 66px; --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.6; letter-spacing: .005em; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; min-height: 100dvh; transition: background-color .35s var(--ease), color .35s var(--ease); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+a { color: inherit; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.005em; line-height: 1.12; font-variant-numeric: lining-nums; text-wrap: balance; }
+p { text-wrap: pretty; }
+.display { font-variant-numeric: lining-nums tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+::selection { background: var(--accent-soft); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tnum { font-variant-numeric: tabular-nums; }
+.display { font-family: var(--font-display); }
+.muted { color: var(--ink-soft); } .faint { color: var(--ink-faint); }
+.eyebrow { text-transform: uppercase; letter-spacing: .22em; font-size: 11px; font-weight: 600; color: var(--accent-deep); }
+::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; } ::-webkit-scrollbar-track { background: transparent; }
+
+/* Transiciones de vista: por defecto = revelado circular del tema (la animación la pone el JS);
+   data-vt="route" = crossfade entre secciones; data-vt="shared" = elemento compartido fila → cajón. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; } ::view-transition-new(root) { z-index: 2; }
+html[data-vt="route"]::view-transition-old(root) { animation: vt-out .3s ease both; }
+html[data-vt="route"]::view-transition-new(root) { animation: vt-in .55s var(--ease) .05s both; }
+html[data-vt="shared"]::view-transition-group(shared-title) { animation-duration: .65s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+html[data-vt="shared"] .drawer { animation: fade-in .4s ease both; }
+@keyframes vt-out { to { opacity: 0; filter: blur(4px); transform: scale(.992); } }
+@keyframes vt-in { from { opacity: 0; filter: blur(6px); transform: translateY(12px) scale(.996); } }
+
+/* Vidrio (con refracción líquida solo en Chromium) */
+.glass { background: var(--glass-bg); border: 1px solid var(--glass-line); box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow-md); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+.liquid .glass-liquid { -webkit-backdrop-filter: blur(4px) saturate(1.6) url(#liquid); backdrop-filter: blur(4px) saturate(1.6) url(#liquid); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; } }
