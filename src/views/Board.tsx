@@ -2,16 +2,15 @@ import { useMemo, useState } from 'react'
 import { ArrowRight, Clock, Search, Truck } from 'lucide-react'
 import { PageHead } from '../components/kit'
 import { hoursSince, moneyShort, relTime } from '../lib/format'
-import { allowedNext, can, canTransition, FLOW, STATUS_LABEL, visibleOrders } from '../lib/perms'
+import { allowedNext, can, canTransition, isDelayed, STATUS_LABEL, visibleOrders } from '../lib/perms'
 import type { Order, Status } from '../lib/types'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 
-const SLA: Partial<Record<Status, [number, number]>> = { recibido: [2, 6], preparacion: [24, 48], enviado: [72, 120] }
+const COLS: Status[] = ['pendiente_pago', 'recibido', 'preparacion', 'enviado', 'entrega_fallida', 'entregado', 'devolucion_solicitada']
 function sla(o: Order) {
-  const t = SLA[o.status]; if (!t) return null
-  const h = hoursSince(o.timeline[o.timeline.length - 1]!.at)
-  return { h, cls: h > t[1] ? 'bad' : h > t[0] ? 'warn' : 'ok' }
+  if (!['recibido', 'preparacion', 'enviado'].includes(o.status)) return null
+  return { h: hoursSince(o.timeline[o.timeline.length - 1]!.at), cls: isDelayed(o) ? 'bad' : 'ok' }
 }
 
 export function Board() {
@@ -23,7 +22,7 @@ export function Board() {
     const ql = q.trim().toLowerCase()
     return visibleOrders(role, user!.id, state.orders).filter(o => !ql || `pd-${o.number} ${o.customer.name} ${o.customer.city}`.toLowerCase().includes(ql))
   }, [state.orders, q, role, user])
-  const cols = FLOW.map(s => ({ s, items: list.filter(o => o.status === s && (s !== 'entregado' || hoursSince(o.timeline[o.timeline.length - 1]!.at) < 24 * 7)) }))
+  const cols = COLS.filter(s => role !== 'inventario' || s !== 'pendiente_pago').map(s => ({ s, items: list.filter(o => o.status === s && (s !== 'entregado' || hoursSince(o.timeline[o.timeline.length - 1]!.at) < 24 * 7)) }))
   const cancelled = list.filter(o => o.status === 'cancelado' && hoursSince(o.createdAt) < 24 * 7).length
 
   const tryMove = (o: Order, to: Status) => {
@@ -55,7 +54,7 @@ export function Board() {
               <div className="col-body">
                 {items.length === 0 && <div className="faint" style={{ textAlign: 'center', padding: '28px 8px', fontSize: 13 }}>Sin pedidos</div>}
                 {items.slice(0, 30).map(o => {
-                  const sl = sla(o), nx = allowedNext(role, o.status).find(x => x !== 'cancelado')
+                  const sl = sla(o), nx = allowedNext(role, o.status).find(x => x === 'recibido' || x === 'preparacion' || x === 'enviado' || x === 'entregado')
                   return (
                     <article key={o.id} className={`kcard ${drag?.id === o.id ? 'dragging' : ''}`} draggable onDragStart={e => { e.dataTransfer.setData('text/plain', o.id); e.dataTransfer.effectAllowed = 'move'; setDrag(o) }} onDragEnd={() => { setDrag(null); setOver(null) }}>
                       <div className="top"><b data-vt-title>PD-{o.number}</b>{sl && <span className={`sla ${sl.cls}`}><Clock size={11} style={{ verticalAlign: -1 }} /> {sl.h < 1 ? '<1 h' : sl.h < 48 ? `${Math.round(sl.h)} h` : `${Math.round(sl.h / 24)} d`}</span>}{prices && <span className="tnum" style={{ marginLeft: 'auto', fontWeight: 600 }}>{moneyShort(o.total)}</span>}</div>

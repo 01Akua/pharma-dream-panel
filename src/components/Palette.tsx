@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ClipboardList, CornerDownLeft, Crown, LogOut, Moon, Package, Boxes, Search, Sparkles, Sun, TrendingUp, Truck } from 'lucide-react'
+import { ClipboardList, CornerDownLeft, Crown, LogOut, Moon, Package, Boxes, Search, Sparkles, Sun, TrendingUp } from 'lucide-react'
 import { can, ROLE_LABEL, visibleOrders } from '../lib/perms'
 import { money } from '../lib/format'
 import { useStore } from '../state/store'
@@ -7,7 +7,7 @@ import { useUi } from '../state/ui'
 import { navFor } from './Shell'
 import { useDialogA11y } from './kit'
 
-const ROLE_ICON = { ceo: <Crown />, ventas: <TrendingUp />, inventario: <Boxes />, admin: <ClipboardList />, repartidor: <Truck /> } as const
+const ROLE_ICON = { ceo: <Crown />, ventas: <TrendingUp />, inventario: <Boxes />, admin: <ClipboardList /> } as const
 interface Item { id: string; group: string; label: string; hint?: string; icon: React.ReactNode; run: () => void }
 
 export function Palette() {

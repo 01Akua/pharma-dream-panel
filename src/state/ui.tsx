@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type MouseEvent as RMouseEvent, type ReactNode } from 'react'
 import { bus, type BusEvent } from './store'
 
-export type Route = 'resumen' | 'pedidos' | 'seguimiento' | 'productos' | 'notificaciones' | 'reportes' | 'auditoria' | 'usuarios'
-export const ROUTES: Route[] = ['resumen', 'pedidos', 'seguimiento', 'productos', 'notificaciones', 'reportes', 'auditoria', 'usuarios']
+export type Route = 'resumen' | 'pedidos' | 'seguimiento' | 'productos' | 'clientes' | 'precios' | 'costos' | 'notificaciones' | 'reportes' | 'auditoria' | 'usuarios'
+export const ROUTES: Route[] = ['resumen', 'pedidos', 'seguimiento', 'productos', 'clientes', 'precios', 'costos', 'notificaciones', 'reportes', 'auditoria', 'usuarios']
+export const TITLES: Record<Route, string> = { resumen: 'Resumen', pedidos: 'Pedidos', seguimiento: 'Seguimiento', productos: 'Inventario', clientes: 'Clientes', precios: 'Precios y promoción', costos: 'Costos', notificaciones: 'Notificaciones', reportes: 'Reportes', auditoria: 'Auditoría', usuarios: 'Usuarios' }
 type Theme = 'light' | 'dark'
 export interface Toast extends BusEvent { id: number }
 export interface ConfirmOpts { title: string; body?: string; confirmLabel?: string; tone?: 'danger' | 'default' }

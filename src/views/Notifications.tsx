@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Mail, RefreshCw, Send, UserRound } from 'lucide-react'
+import { LayoutDashboard, Mail, RefreshCw, Send, UserRound } from 'lucide-react'
 import { Empty, PageHead, StatusBadge, Switch } from '../components/kit'
 import { dateTime, money, relTime } from '../lib/format'
 import { allowedNext, STATUS_LABEL } from '../lib/perms'
@@ -7,8 +7,8 @@ import type { Channel, Notif, Order, Settings, Status } from '../lib/types'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 
-const CH: Record<Channel, { label: string; icon: React.ReactNode }> = { telegram: { label: 'Telegram', icon: <Send /> }, gmail: { label: 'Gmail · administrador', icon: <Mail /> }, cliente: { label: 'Correo al cliente', icon: <UserRound /> } }
-const KIND = { nuevo: 'Pedido nuevo', estado: 'Cambio de estado', stock: 'Stock bajo', resumen: 'Resumen diario' } as const
+const CH: Record<Channel, { label: string; icon: React.ReactNode }> = { telegram: { label: 'Telegram', icon: <Send /> }, gmail: { label: 'Gmail · administrador', icon: <Mail /> }, cliente: { label: 'Correo al cliente', icon: <UserRound /> }, panel: { label: 'Panel', icon: <LayoutDashboard /> } }
+const KIND = { nuevo: 'Pedido nuevo', estado: 'Cambio de estado', stock: 'Stock bajo', resumen: 'Resumen diario', vencimiento: 'Vencimiento', retraso: 'Pedido retrasado', cancelacion: 'Cancelación', transportadora: 'Novedad de transportadora', rastreo: 'Rastreo al cliente', aprobacion: 'Aprobación' } as const
 
 export function Notifications() {
   const [tab, setTab] = useState<'registro' | 'telegram' | 'ajustes'>('registro')
@@ -25,11 +25,12 @@ export function Notifications() {
 }
 
 function Log() {
-  const { state, retryNotif } = useStore()
+  const { user, state, retryNotif } = useStore()
+  const mine = useMemo(() => state.notifs.filter(n => n.to.includes(user!.role)), [state.notifs, user])
   const [ch, setCh] = useState<Channel | 'todos'>('todos'), [onlyFail, setOnlyFail] = useState(false), [n, setN] = useState(25)
-  const failed = state.notifs.filter(x => x.state === 'fallo').length
-  const rows = state.notifs.filter(x => (ch === 'todos' || x.channel === ch) && (!onlyFail || x.state === 'fallo'))
-  const sent24 = state.notifs.filter(x => Date.now() - +new Date(x.at) < 864e5).length
+  const failed = mine.filter(x => x.state === 'fallo').length
+  const rows = mine.filter(x => (ch === 'todos' || x.channel === ch) && (!onlyFail || x.state === 'fallo'))
+  const sent24 = mine.filter(x => Date.now() - +new Date(x.at) < 864e5).length
   return (
     <>
       <div className="grid g-3">
@@ -38,7 +39,7 @@ function Log() {
         <div className="card kpi"><div className="label">Reintento automático</div><div className="value" style={{ fontSize: 20 }}>3 intentos · 1 / 5 / 15 min</div></div>
       </div>
       <div className="chips">
-        {(['todos', 'telegram', 'gmail', 'cliente'] as const).map(c => <button key={c} className="chip" aria-pressed={ch === c} onClick={() => setCh(c)}>{c === 'todos' ? 'Todos los canales' : CH[c].label}</button>)}
+        {(['todos', 'telegram', 'gmail', 'cliente', 'panel'] as const).map(c => <button key={c} className="chip" aria-pressed={ch === c} onClick={() => setCh(c)}>{c === 'todos' ? 'Todos los canales' : CH[c].label}</button>)}
         <button className="chip" aria-pressed={onlyFail} onClick={() => setOnlyFail(v => !v)}>Solo fallidas<span className="count">{failed}</span></button>
       </div>
       <div className="card" style={{ overflow: 'hidden' }}>
@@ -46,7 +47,7 @@ function Log() {
           <div className="list-row" key={x.id}>
             <span className={`chan ${x.channel}`}>{CH[x.channel].icon}</span>
             <div className="grow"><b className="ellipsis" style={{ display: 'block', fontWeight: 600 }}>{x.detail}</b><small>{CH[x.channel].label} · {KIND[x.kind]} · {relTime(x.at)}{x.attempts > 1 ? ` · ${x.attempts} intentos` : ''}</small></div>
-            <span className={`badge ${x.state === 'ok' ? 't-ok' : x.state === 'fallo' ? 't-bad' : 't-warn'}`}>{x.state === 'ok' ? 'Enviada' : x.state === 'fallo' ? 'Falló' : 'Reintentando…'}</span>
+            <span className={`badge ${x.state === 'ok' ? 't-ok' : x.state === 'fallo' ? 't-bad' : 't-warn'}`}>{x.state === 'ok' ? 'Enviada' : x.state === 'fallo' ? 'Falló' : x.state === 'diferida' ? 'Aplazada' : 'Reintentando…'}</span>
             {x.state === 'fallo' && <button className="btn btn-sm" onClick={() => retryNotif(x.id)}><RefreshCw />Reintentar</button>}
             {x.state === 'reintento' && <RefreshCw size={16} style={{ animation: 'spin 1s linear infinite' }} />}
           </div>))}
@@ -58,7 +59,7 @@ function Log() {
 
 function tgText(o: Order) {
   const units = o.items.reduce((s, i) => s + i.qty, 0)
-  return { title: `Nuevo pedido PD-${o.number}`, lines: [`👤 ${o.customer.name} · ${o.customer.city}`, `🧴 ${units} ${units === 1 ? 'producto' : 'productos'} · ${money(o.total)}`, `💳 ${o.payment} · Bold`] }
+  return { title: `Nuevo pedido PD-${o.number}`, lines: [`👤 ${o.customer.name} · ${o.customer.city}`, `🧴 ${units} ${units === 1 ? 'producto' : 'productos'} · ${money(o.total)}`, `💳 ${o.payment} · ${o.paymentRef}`] }
 }
 
 function Simulator() {
@@ -99,7 +100,7 @@ function Simulator() {
             {log.map(m => <div className="msg" key={m.id} style={{ background: '#1f3347' }}>{m.text}<small>ahora</small></div>)}
           </div>
         </div>
-        <p className="faint" style={{ fontSize: 12.5, marginTop: 12, textAlign: 'center' }}>Los botones cambian el estado de verdad (con las mismas reglas por rol). Marcar «Enviado» exige guía.</p>
+        <p className="faint" style={{ fontSize: 12.5, marginTop: 12, textAlign: 'center' }}>Los botones cambian el estado de verdad (con las mismas reglas por rol). Pasar a preparación exige transportadora y marcar «Enviado» exige guía (hazlo desde el pedido).</p>
       </section>
       <section>
         <div className="sec-title">Correo al cliente {order && <>· <span className="display" style={{ textTransform: 'none', letterSpacing: 0, fontSize: 14 }}>PD-{order.number}</span></>}</div>
@@ -123,11 +124,14 @@ function Prefs() {
     ['gmailAdmin', 'Gmail al administrador', 'Registro formal, archivado y buscable de cada pedido.'],
     ['emailCliente', 'Correo automático al cliente', 'Confirmación, envío con guía y entrega.'],
     ['stockAlerts', 'Alertas de inventario bajo', 'Telegram y correo cuando un producto baja de su mínimo.'],
-    ['dailySummary', 'Resumen diario por correo', 'Ventas, pedidos pendientes y stock crítico a las 7:00 p. m.'],
+    ['dailySummary', 'Resumen diario al CEO', 'Ventas, pedidos pendientes y stock crítico por Telegram a las 7:00 p. m.'],
     ['live', 'Simulación de pedidos en vivo (demo)', 'Llega un pedido ficticio cada ~40 s para ver el flujo completo.'],
+    ['cod', 'Contraentrega (fase 2)', 'Apagado: por ahora todos los pedidos se pagan antes del envío.'],
+    ['goals', 'Metas de venta (para más adelante)', 'Apagado: se activará cuando el cliente defina las metas.'],
   ]
   return (
     <div className="card" style={{ overflow: 'hidden' }}>
+      <div className="setrow"><div className="grow"><b>Reglas de aviso</b><small>CEO (Telegram): resumen diario 7:00 p. m., cancelaciones, stock bajo, productos por vencer y pedidos retrasados; sin avisos de pedidos nuevos. Administración (panel y Telegram, 8:00 a. m.–7:00 p. m.): pedidos nuevos, stock bajo y novedades de la transportadora. Ventas e Inventario: solo en el panel, cuando haya personal.</small></div></div>
       {rows.map(([k, t, d]) => <div className="setrow" key={k}><div className="grow"><b>{t}</b><small>{d}</small></div><Switch checked={state.settings[k]} onChange={v => setSettings({ [k]: v })} label={t} /></div>)}
     </div>
   )

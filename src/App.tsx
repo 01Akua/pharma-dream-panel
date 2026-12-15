@@ -5,7 +5,11 @@ import { OrderDrawer } from './components/OrderDrawer'
 import { Palette } from './components/Palette'
 import { can } from './lib/perms'
 import { useStore } from './state/store'
-import { useUi, type Route } from './state/ui'
+import { useUi, TITLES, type Route } from './state/ui'
+import { PrintRoot } from './components/PrintSheet'
+import { Customers } from './views/Customers'
+import { Pricing } from './views/Pricing'
+import { Costs } from './views/Costs'
 import { Board } from './views/Board'
 import { Login } from './views/Login'
 import { Notifications } from './views/Notifications'
@@ -15,21 +19,20 @@ import { ProductDrawer, Products } from './views/Products'
 import { Reports } from './views/Reports'
 import { Audit, Users } from './views/Admin'
 
-const VIEWS: Record<Route, () => React.JSX.Element> = { resumen: Overview, pedidos: Orders, seguimiento: Board, productos: Products, notificaciones: Notifications, reportes: Reports, auditoria: Audit, usuarios: Users }
-const TITLES: Record<Route, string> = { resumen: 'Resumen', pedidos: 'Pedidos', seguimiento: 'Seguimiento', productos: 'Productos', notificaciones: 'Notificaciones', reportes: 'Reportes', auditoria: 'Auditoría', usuarios: 'Usuarios' }
+const VIEWS: Record<Route, () => React.JSX.Element> = { resumen: Overview, pedidos: Orders, seguimiento: Board, productos: Products, clientes: Customers, precios: Pricing, costos: Costs, notificaciones: Notifications, reportes: Reports, auditoria: Audit, usuarios: Users }
 
 export default function App() {
   const { user } = useStore()
   return (
     <>
       {user ? <Workspace /> : <Login />}
-      <Toasts /><ConfirmDialog />
+      <Toasts /><ConfirmDialog /><PrintRoot />
     </>
   )
 }
 
 function Workspace() {
-  const { user, state, simulateOrder } = useStore()
+  const { user, state, simulateOrder, scanAlerts } = useStore()
   const { route, setPalette, go, orderId, productId, paletteOpen, dialog } = useUi()
   const focus = !!orderId || !!productId || paletteOpen || !!dialog
   const [collapsed, setCollapsed] = useState(false)
@@ -45,6 +48,8 @@ function Workspace() {
     const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(true) } }
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   }, [setPalette])
+  // Alertas de lotes por vencer y pedidos retrasados: al montar y cada minuto
+  useEffect(() => { scanAlerts(); const t = window.setInterval(scanAlerts, 60_000); return () => clearInterval(t) }, [scanAlerts])
   // Pedidos ficticios en vivo (solo equipo administrativo)
   useEffect(() => {
     if (!state.settings.live || !can(role, 'notifications')) return

@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, Search, SearchX, X } from 'lucide-react'
-import { downloadCSV } from '../lib/csv'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Download, ListChecks, Plus, Search, SearchX, Tag, X } from 'lucide-react'
+import { NewOrderDrawer } from '../components/NewOrderDrawer'
+import { printJob } from '../components/PrintSheet'
+import { useExporter } from '../components/exporter'
+import { ordersCsv } from '../lib/stats'
 import { dateTime, money, relTime } from '../lib/format'
-import { allowedNext, can, STATUS_LABEL, visibleOrders } from '../lib/perms'
+import { allowedNext, can, isDelayed, STATUS_LABEL, STATUS_ORDER, visibleOrders } from '../lib/perms'
 import type { Order, Status } from '../lib/types'
 import { Empty, PageHead, StatusBadge } from '../components/kit'
 import { useStore } from '../state/store'
@@ -11,11 +14,13 @@ import { useUi } from '../state/ui'
 type SortKey = 'number' | 'customer' | 'total' | 'status' | 'createdAt'
 const PER = 12
 const PERIODS = [['todos', 'Todo'], ['hoy', 'Hoy'], ['7d', '7 días'], ['30d', '30 días']] as const
-const ORDER_RANK: Record<Status, number> = { recibido: 0, preparacion: 1, enviado: 2, entregado: 3, cancelado: 4 }
+const ORDER_RANK = Object.fromEntries(STATUS_ORDER.map((s, i) => [s, i])) as Record<Status, number>
 
 export function Orders() {
   const { user, state, changeStatus } = useStore()
   const { openOrder, toast } = useUi()
+  const exporter = useExporter()
+  const [creating, setCreating] = useState(false)
   const role = user!.role, prices = can(role, 'prices')
   const base = useMemo(() => visibleOrders(role, user!.id, state.orders), [role, user, state.orders])
   const [q, setQ] = useState(''), [status, setStatus] = useState<Status | 'todos'>('todos'), [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('todos')
@@ -28,7 +33,7 @@ export function Orders() {
     const now = Date.now(), ql = q.trim().toLowerCase()
     const since = period === 'hoy' ? new Date().setHours(0, 0, 0, 0) : period === '7d' ? now - 7 * 864e5 : period === '30d' ? now - 30 * 864e5 : 0
     const f = base.filter(o => (status === 'todos' || o.status === status) && +new Date(o.createdAt) >= since
-      && (!ql || `pd-${o.number} ${o.number} ${o.customer.name} ${o.customer.city} ${o.guide ?? ''}`.toLowerCase().includes(ql)))
+      && (!ql || `pd-${o.number} ${o.number} ${o.customer.name} ${o.customer.city} ${o.guide ?? ''} ${o.paymentRef} ${o.items.flatMap(i => i.lots ?? []).map(l => l.lotCode).join(' ')}`.toLowerCase().includes(ql)))
     const val = (o: Order) => sort.key === 'customer' ? o.customer.name : sort.key === 'number' ? o.number : sort.key === 'total' ? o.total : sort.key === 'status' ? ORDER_RANK[o.status] : +new Date(o.createdAt)
     return f.sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir })
   }, [base, q, status, period, sort])
@@ -40,27 +45,22 @@ export function Orders() {
   const allOnPage = view.length > 0 && view.every(o => sel.has(o.id))
   const toggleAll = () => setSel(s => { const n = new Set(s); view.forEach(o => (allOnPage ? n.delete(o.id) : n.add(o.id))); return n })
   const toggle = (id: string) => setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
-  const quickNext = (o: Order) => allowedNext(role, o.status).find(s => s !== 'cancelado')
+  const quickNext = (o: Order) => allowedNext(role, o.status).find(s => s === 'preparacion' || s === 'enviado' || s === 'entregado' || s === 'recibido')
 
   const exportCSV = (list: Order[], name: string) => {
-    downloadCSV(name, ['Pedido', 'Fecha', 'Cliente', 'Ciudad', 'Productos', 'Total COP', 'Pago', 'Estado', 'Transportadora', 'Guía'],
-      list.map(o => [`PD-${o.number}`, dateTime(o.createdAt), o.customer.name, o.customer.city, o.items.reduce((s, i) => s + i.qty, 0), o.total, o.payment, STATUS_LABEL[o.status], o.carrier ?? '', o.guide ?? '']))
-    toast({ tone: 'ok', title: 'CSV exportado', body: `${list.length} pedidos` })
+    const { headers, rows: data } = ordersCsv(list, role, s => STATUS_LABEL[s])   // teléfono y dirección solo para el CEO
+    exporter('pedidos', name, headers, data, 'CSV de pedidos exportado')
   }
-  const bulkMove = (to: Status) => {
-    let ok = 0, fail = 0
-    for (const id of sel) { const o = state.orders.find(x => x.id === id); if (o && allowedNext(role, o.status).includes(to)) { changeStatus(id, to).ok ? ok++ : fail++ } else fail++ }
-    toast({ tone: ok ? 'ok' : 'warn', title: `${ok} pedidos → ${STATUS_LABEL[to]}`, body: fail ? `${fail} no se pudieron mover (estado o guía)` : undefined }); setSel(new Set())
-  }
-  const statuses = (['todos', ...(can(role, 'orders.all') ? ['recibido', 'preparacion', 'enviado', 'entregado', 'cancelado'] : role === 'inventario' ? ['recibido', 'preparacion', 'enviado'] : ['preparacion', 'enviado', 'entregado'])] as (Status | 'todos')[])
+  const statuses = (['todos', ...(can(role, 'orders.all') ? STATUS_ORDER : ['recibido', 'preparacion', 'enviado', 'entrega_fallida', 'devolucion_solicitada', 'devuelto'])] as (Status | 'todos')[])
 
   return (
     <div className="page">
       <PageHead title="Pedidos" sub={`${rows.length} de ${base.length} pedidos`}>
+        {can(role, 'orders.create') && <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus />Nuevo pedido</button>}
         {can(role, 'reports') && <button className="btn" onClick={() => exportCSV(rows, `pedidos-${new Date().toISOString().slice(0, 10)}.csv`)}><Download />Exportar CSV</button>}
       </PageHead>
       <div className="toolbar">
-        <div className="input-wrap" style={{ flex: '1 1 260px', maxWidth: 380 }}><Search /><input className="input" placeholder="Buscar por # de pedido, cliente, ciudad o guía" value={q} onChange={e => { setQ(e.target.value); setPage(1) }} aria-label="Buscar pedidos" /></div>
+        <div className="input-wrap" style={{ flex: '1 1 260px', maxWidth: 380 }}><Search /><input className="input" placeholder="Buscar por # de pedido, cliente, ciudad, guía o lote" value={q} onChange={e => { setQ(e.target.value); setPage(1) }} aria-label="Buscar pedidos" /></div>
         <div className="seg" role="group" aria-label="Periodo">{PERIODS.map(([k, l]) => <button key={k} aria-pressed={period === k} onClick={() => { setPeriod(k); setPage(1) }}>{l}</button>)}</div>
       </div>
       <div className="chips" role="group" aria-label="Filtrar por estado">
@@ -69,7 +69,8 @@ export function Orders() {
       {sel.size > 0 && (
         <div className="bulkbar" role="region" aria-label="Acciones masivas">
           <b>{sel.size} seleccionados</b>
-          {allowedNext(role, 'recibido').includes('preparacion') && <button className="btn btn-sm" onClick={() => bulkMove('preparacion')}>Pasar a preparación</button>}
+          <button className="btn btn-sm" onClick={() => printJob({ kind: 'pick', orderIds: [...sel] })}><ListChecks />Lista de alistamiento</button>
+          <button className="btn btn-sm" onClick={() => printJob({ kind: 'label', orderIds: [...sel] })}><Tag />Rótulos de envío</button>
           {can(role, 'reports') && <button className="btn btn-sm" onClick={() => exportCSV(state.orders.filter(o => sel.has(o.id)), 'seleccion.csv')}><Download />Exportar selección</button>}
           <button className="btn btn-sm" style={{ marginLeft: 'auto' }} onClick={() => setSel(new Set())}><X />Limpiar</button>
         </div>
@@ -98,9 +99,9 @@ export function Orders() {
                     <td><b style={{ fontWeight: 600 }}>{o.customer.name}</b><div className="faint" style={{ fontSize: 12 }}>{o.customer.city}</div></td>
                     <td className="muted hide-md"><span className="cell-clip">{o.items.reduce((s, i) => s + i.qty, 0)} · {state.products.find(p => p.id === o.items[0]!.productId)?.name.split(' ').slice(0, 2).join(' ')}{o.items.length > 1 ? ` +${o.items.length - 1}` : ''}</span></td>
                     {prices && <td className="num">{money(o.total)}</td>}{prices && <td className="muted hide-lg">{o.payment}</td>}
-                    <td><StatusBadge status={o.status} /></td>
+                    <td><StatusBadge status={o.status} />{isDelayed(o) && <span className="badge t-warn plain" style={{ marginLeft: 6 }}>Retrasado</span>}</td>
                     <td className="muted" title={dateTime(o.createdAt)}>{relTime(o.createdAt)}</td>
-                    <td onClick={e => e.stopPropagation()}><div className="row-actions">{nx && <button className="btn btn-sm" onClick={() => { const r = changeStatus(o.id, nx); toast(r.ok ? { tone: 'ok', title: `PD-${o.number} → ${STATUS_LABEL[nx]}` } : { tone: 'warn', title: 'Abre el pedido para completar', body: r.reason }); if (!r.ok) openOrder(o.id) }}>{nx === 'preparacion' ? 'Preparar' : nx === 'enviado' ? 'Enviar' : 'Entregado'}</button>}</div></td>
+                    <td onClick={e => e.stopPropagation()}><div className="row-actions">{nx && <button className="btn btn-sm" onClick={() => { const r = changeStatus(o.id, nx); toast(r.ok ? { tone: 'ok', title: `PD-${o.number} → ${STATUS_LABEL[nx]}` } : { tone: 'warn', title: 'Abre el pedido para completar', body: r.reason }); if (!r.ok) openOrder(o.id) }}>{nx === 'preparacion' ? 'Preparar' : nx === 'enviado' ? 'Enviar' : nx === 'entregado' ? 'Entregado' : nx === 'recibido' ? 'Conciliar' : STATUS_LABEL[nx]}</button>}</div></td>
                   </tr>) })}
               </tbody>
             </table>
@@ -108,6 +109,7 @@ export function Orders() {
         )}
         <div className="pager"><span>Página {cur} de {pages}</span><span className="sp" /><button className="btn btn-sm" disabled={cur <= 1} onClick={() => setPage(cur - 1)} aria-label="Página anterior"><ChevronLeft />Anterior</button><button className="btn btn-sm" disabled={cur >= pages} onClick={() => setPage(cur + 1)} aria-label="Página siguiente">Siguiente<ChevronRight /></button></div>
       </div>
+      {creating && <NewOrderDrawer onClose={() => setCreating(false)} />}
     </div>
   )
 }

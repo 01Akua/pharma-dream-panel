@@ -4,7 +4,7 @@ import { TimeChart } from '../components/charts'
 import { Avatar, Empty, PageHead, StatusBadge } from '../components/kit'
 import { dateShort, hoursSince, money, moneyShort, num, relTime } from '../lib/format'
 import { ROLE_LABEL } from '../lib/perms'
-import { dailySeries, salesByCity, sum, topProducts } from '../lib/stats'
+import { dailySeries, isSale, salesByCity, sum, topProducts } from '../lib/stats'
 import { useStore } from '../state/store'
 import { useUi } from '../state/ui'
 import { Kpi } from './Overview'
@@ -14,13 +14,13 @@ const today = () => new Date().toLocaleDateString('es-CO', { weekday: 'long', da
 
 /** Resumen de Ventas: qué se vendió, qué falta confirmar y quién compra. */
 export function SalesDesk() {
-  const { user, state, changeStatus } = useStore()
-  const { go, openOrder, toast } = useUi()
+  const { user, state } = useStore()
+  const { go, openOrder } = useUi()
   const [range, setRange] = useState<7 | 30>(30)
   const series = useMemo(() => dailySeries(state.orders, 30), [state.orders])
   const t = series[series.length - 1]!, y = series[series.length - 2]!
   const last14 = series.slice(-14)
-  const month = state.orders.filter(o => o.status !== 'cancelado' && hoursSince(o.createdAt) < 24 * 30)
+  const month = state.orders.filter(o => isSale(o) && hoursSince(o.createdAt) < 24 * 30)
   const ticket = month.length ? sum(month.map(o => o.total)) / month.length : 0
   const toConfirm = state.orders.filter(o => o.status === 'recibido')
   const tops = useMemo(() => topProducts(state.orders, state.products, Date.now() - 30 * 864e5, 5), [state.orders, state.products])
@@ -28,7 +28,6 @@ export function SalesDesk() {
   const maxTop = Math.max(...tops.map(x => x.revenue), 1), maxCity = Math.max(...cities.map(c => c.total), 1)
   const delta = y.sales ? ((t.sales - y.sales) / y.sales) * 100 : null
   const data = series.slice(-range).map(d => ({ label: dateShort(d.date.toISOString()).replace('.', ''), value: d.sales, sub: `${d.count} pedidos · ${dateShort(d.date.toISOString())}` }))
-  const confirm = (id: string, n: number) => { const r = changeStatus(id, 'preparacion'); toast(r.ok ? { tone: 'ok', title: `PD-${n} confirmado`, body: 'Pasó a preparación; Inventario lo alistará.' } : { tone: 'error', title: 'No se pudo', body: r.reason }) }
   return (
     <div className="page">
       <PageHead title={`${hello()}, ${user!.name.split(' ')[0]}`} sub={<>{today()} · <b>{toConfirm.length}</b> pedidos por confirmar · <b>{t.count}</b> ventas hoy</>}>
@@ -53,7 +52,7 @@ export function SalesDesk() {
               <div key={o.id} className="list-row">
                 <Avatar name={o.customer.name} />
                 <button className="grow" style={{ textAlign: 'left' }} onClick={e => openOrder(o.id, e.currentTarget)}><b data-vt-title>PD-{o.number}</b><small>{o.customer.name} · {relTime(o.createdAt)} · {moneyShort(o.total)}</small></button>
-                <button className="btn btn-sm" onClick={() => confirm(o.id, o.number)}>Confirmar</button>
+                <button className="btn btn-sm" onClick={e => openOrder(o.id, e.currentTarget)}>Confirmar</button>
               </div>))}
           </div>
         </section>
@@ -70,15 +69,14 @@ export function SalesDesk() {
 
 /** Resumen de Inventario: qué reponer y qué alistar. Sin precios ni dinero. */
 export function StockDesk() {
-  const { user, state, changeStatus } = useStore()
-  const { go, openOrder, openProduct, toast } = useUi()
+  const { user, state } = useStore()
+  const { go, openOrder, openProduct } = useUi()
   const low = state.products.filter(p => p.stock < p.minStock).sort((a, b) => a.stock / a.minStock - b.stock / b.minStock)
   const units = sum(state.products.map(p => p.stock))
   const toPick = state.orders.filter(o => o.status === 'recibido' || o.status === 'preparacion')
   const inPrep = state.orders.filter(o => o.status === 'preparacion').length
   const rotation = useMemo(() => state.products.map(p => ({ p, days: p.sold30 > 0 ? Math.floor(p.stock / (p.sold30 / 30)) : null })).sort((a, b) => (a.days ?? 9999) - (b.days ?? 9999)).slice(0, 6), [state.products])
   const maxDays = Math.max(...rotation.map(r => r.days ?? 0), 1)
-  const pick = (id: string, n: number) => { const r = changeStatus(id, 'preparacion'); toast(r.ok ? { tone: 'ok', title: `PD-${n} en preparación` } : { tone: 'error', title: 'No se pudo', body: r.reason }) }
   const spark = state.products.slice(0, 14).map(p => p.stock)
   return (
     <div className="page">
@@ -108,7 +106,7 @@ export function StockDesk() {
             {toPick.length === 0 ? <Empty icon={<Check />} title="Nada por alistar" /> : toPick.slice(0, 6).map(o => (
               <div key={o.id} className="list-row">
                 <button className="grow" style={{ textAlign: 'left' }} onClick={e => openOrder(o.id, e.currentTarget)}><b data-vt-title>PD-{o.number}</b><small>{o.items.reduce((a, i) => a + i.qty, 0)} u. · {o.customer.city} · {relTime(o.createdAt)}</small></button>
-                {o.status === 'recibido' ? <button className="btn btn-sm" onClick={() => pick(o.id, o.number)}>Alistar</button> : <StatusBadge status={o.status} />}
+                {o.status === 'recibido' ? <button className="btn btn-sm" onClick={e => openOrder(o.id, e.currentTarget)}>Alistar</button> : <StatusBadge status={o.status} />}
               </div>))}
           </div>
         </section>

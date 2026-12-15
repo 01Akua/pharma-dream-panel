@@ -39,17 +39,20 @@ export function Audit() {
 }
 
 /* ---------- Usuarios y roles ---------- */
-// Columnas: CEO · Ventas · Inventario · Administración · Reparto
-const MATRIX: [string, boolean, boolean, boolean, boolean, boolean][] = [
-  ['Ver todos los pedidos y precios', true, true, false, true, false], ['Confirmar y cancelar pedidos nuevos', true, true, false, true, false], ['Alistar y despachar pedidos', true, false, true, true, true],
-  ['Marcar entregas', true, false, false, true, true], ['Ajustar stock y mínimos', true, false, true, true, false], ['Cambiar precios', true, false, false, true, false],
-  ['Reportes y exportaciones', true, true, false, true, false], ['Ver auditoría', true, false, false, true, false], ['Gestionar usuarios y roles', true, false, false, false, false],
+// Columnas: CEO · Ventas · Inventario · Administración
+const MATRIX: [string, boolean, boolean, boolean, boolean][] = [
+  ['Ver todos los pedidos', true, true, false, true], ['Crear pedido a mano', true, true, false, true], ['Confirmar y cancelar pedidos nuevos', true, true, false, true],
+  ['Elegir transportadora y registrar guía', true, false, true, true], ['Marcar entregas, fallidas, devoluciones y cambios', true, false, false, true], ['Cancelar un pedido ya enviado', true, false, false, false],
+  ['Recibir mercancía e importar inventario', true, false, true, true], ['Ajustar stock (merma con motivo)', true, false, false, true], ['Cambiar stock mínimo', true, false, false, true],
+  ['Proponer cambio de precio', false, false, false, true], ['Aprobar precios y cambiar precio directo', true, false, false, false], ['Configurar la promoción del mes', true, false, false, false],
+  ['Cargar y ver costos', false, false, false, true], ['Ver margen bruto', true, false, false, true], ['Reportes y Siigo', true, true, false, true],
+  ['Exportar base de clientes', true, false, false, false], ['Ver auditoría', true, false, false, true], ['Gestionar usuarios y roles', true, false, false, false],
 ]
 
 export function Users() {
   const { user, state, setUserRole, toggleUser, inviteUser, resetDemo } = useStore()
   const { toast, confirm } = useUi()
-  const [email, setEmail] = useState(''), [role, setRole] = useState<Role>('repartidor')
+  const [email, setEmail] = useState(''), [role, setRole] = useState<Role>('ventas')
   if (!can(user!.role, 'users')) return <div className="page"><div className="card"><Empty icon={<Lock />} title="Solo para el CEO" body="La gestión de usuarios y roles está limitada al CEO." /></div></div>
   const invite = () => { const r = inviteUser(email.trim(), role); if (r.ok) { toast({ tone: 'ok', title: 'Invitación registrada', body: `${email} podrá entrar con su cuenta de Google.` }); setEmail('') } else toast({ tone: 'error', title: 'No se pudo invitar', body: r.reason }) }
   const flip = async (id: string, active: boolean, name: string) => {
@@ -67,10 +70,10 @@ export function Users() {
           <div className="list" style={{ marginTop: 12 }}>
             {state.users.map(u => (
               <div className="list-row" key={u.id} style={{ opacity: u.active ? 1 : .6, flexWrap: 'wrap' }}>
-                <Avatar name={u.name} /><div className="grow"><b>{u.name}{u.id === user!.id && <span className="badge t-info plain" style={{ marginLeft: 8, height: 20 }}>Tú</span>}</b><small>{u.email} · {u.active ? `visto ${relTime(u.lastSeen)}` : 'desactivado'}</small></div>
-                <select className="select" style={{ width: 168 }} value={u.role} disabled={u.id === user!.id} aria-label={`Rol de ${u.name}`} onChange={e => { const r = setUserRole(u.id, e.target.value as Role); toast(r.ok ? { tone: 'ok', title: 'Rol actualizado' } : { tone: 'error', title: 'No se pudo', body: r.reason }) }}>
+                <Avatar name={u.vacant ? 'Sin personal' : u.name} /><div className="grow"><b>{u.vacant ? `${ROLE_LABEL[u.role]} · Sin personal asignado` : u.name}{u.id === user!.id && <span className="badge t-info plain" style={{ marginLeft: 8, height: 20 }}>Tú</span>}</b><small>{u.email}{u.pending ? ' (por crear)' : ''} · {u.vacant ? 'perfil vacante' : u.active ? `visto ${relTime(u.lastSeen)}` : 'desactivado'}</small></div>
+                <select className="select" style={{ width: 168 }} value={u.role} disabled={u.id === user!.id || !!u.vacant} aria-label={`Rol de ${u.name}`} onChange={e => { const r = setUserRole(u.id, e.target.value as Role); toast(r.ok ? { tone: 'ok', title: 'Rol actualizado' } : { tone: 'error', title: 'No se pudo', body: r.reason }) }}>
                   {(Object.keys(ROLE_LABEL) as Role[]).map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
-                <button className="btn btn-sm" disabled={u.id === user!.id} onClick={() => flip(u.id, u.active, u.name)}>{u.active ? 'Desactivar' : 'Activar'}</button>
+                <button className="btn btn-sm" disabled={u.id === user!.id || !!u.vacant} onClick={() => flip(u.id, u.active, u.name)}>{u.active ? 'Desactivar' : 'Activar'}</button>
               </div>))}
           </div>
           <div style={{ padding: 20, borderTop: '1px solid var(--line)', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -81,7 +84,7 @@ export function Users() {
         </section>
         <section className="card" style={{ overflow: 'hidden', alignSelf: 'start' }}>
           <div className="card-head"><h2>Permisos por rol</h2></div>
-          <div className="table-wrap" style={{ marginTop: 10 }}><table className="t" style={{ minWidth: 0 }}><thead><tr><th>Acción</th><th>CEO</th><th>Vent.</th><th>Inv.</th><th>Adm.</th><th>Rep.</th></tr></thead>
+          <div className="table-wrap" style={{ marginTop: 10 }}><table className="t" style={{ minWidth: 0 }}><thead><tr><th>Acción</th><th>CEO</th><th>Vent.</th><th>Inv.</th><th>Adm.</th></tr></thead>
             <tbody>{MATRIX.map(([a, ...v]) => <tr key={a} style={{ cursor: 'default' }}><td>{a}</td>{v.map((x, i) => <td key={i}>{x ? <Check size={16} style={{ color: 'var(--ok)' }} /> : <span className="faint">—</span>}</td>)}</tr>)}</tbody></table></div>
           <p className="faint" style={{ padding: '4px 20px 18px', fontSize: 12.5 }}><Plus size={12} style={{ verticalAlign: -2 }} /> En producción estas reglas se aplican en Firestore, no solo en la interfaz.</p>
         </section>

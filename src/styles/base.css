@@ -14,7 +14,7 @@
   --warn: #9a6a12; --warn-bg: rgba(201, 150, 43, .17);
   --bad: #a8453d; --bad-bg: rgba(168, 69, 61, .12);
   --info: #3d6a82; --info-bg: rgba(61, 106, 130, .12);
-  --s-recibido: #5f7f98; --s-preparacion: #c9962b; --s-enviado: #3f8585; --s-entregado: #5b8a3a; --s-cancelado: #b5524a;
+  --s-recibido: #5f7f98; --s-preparacion: #c9962b; --s-enviado: #3f8585; --s-entregado: #5b8a3a; --s-cancelado: #b5524a; --s-pendiente_pago: #8a8f9c; --s-entrega_fallida: #c4663a; --s-devolucion_solicitada: #9a6a9c; --s-devuelto: #7a5d8c; --s-cambio: #4f7aa0;
   --glass-bg: rgba(255, 253, 248, .66); --glass-line: rgba(47, 58, 35, .12); --glass-hi: rgba(255, 255, 255, .8);
   --shadow-sm: 0 1px 2px rgba(47, 58, 35, .08), 0 2px 8px -2px rgba(47, 58, 35, .08);
   --shadow-md: 0 10px 34px -14px rgba(47, 58, 35, .28);
@@ -34,7 +34,7 @@
   --warn: #e0b250; --warn-bg: rgba(224, 178, 80, .15);
   --bad: #e58b82; --bad-bg: rgba(229, 139, 130, .14);
   --info: #86b3cc; --info-bg: rgba(134, 179, 204, .14);
-  --s-recibido: #86a8c0; --s-preparacion: #e0b250; --s-enviado: #6bb5b5; --s-entregado: #8fc26a; --s-cancelado: #e58b82;
+  --s-recibido: #86a8c0; --s-preparacion: #e0b250; --s-enviado: #6bb5b5; --s-entregado: #8fc26a; --s-cancelado: #e58b82; --s-pendiente_pago: #a9aebb; --s-entrega_fallida: #ec9366; --s-devolucion_solicitada: #c79bc9; --s-devuelto: #b394c4; --s-cambio: #8fb5d6;
   --glass-bg: rgba(27, 35, 22, .62); --glass-line: rgba(247, 242, 233, .14); --glass-hi: rgba(247, 242, 233, .22);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4); --shadow-md: 0 12px 34px -14px rgba(0, 0, 0, .7); --shadow-lg: 0 30px 80px -20px rgba(0, 0, 0, .8);
   --chart-grid: rgba(247, 242, 233, .08); --scrim: rgba(0, 0, 0, .55);

@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Bell, BarChart3, ClipboardList, Columns3, LayoutDashboard, LogOut, Moon, Package, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, Sun, Truck, Users, Mail, Send } from 'lucide-react'
+import { Bell, BarChart3, ClipboardList, Columns3, LayoutDashboard, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, Sun, Users, Mail, Send, Boxes, Tag, Calculator, UserRound, Ellipsis } from 'lucide-react'
 import { can, ROLE_LABEL } from '../lib/perms'
 import { relTime } from '../lib/format'
 import type { Role } from '../lib/types'
 import { useStore } from '../state/store'
-import { useUi, type Route } from '../state/ui'
+import { useUi, TITLES, type Route } from '../state/ui'
 import { Avatar } from './kit'
 
 export const BrandMark = () => (
@@ -14,10 +14,12 @@ export const BrandMark = () => (
 interface NavDef { route: Route; label: string; icon: ReactNode; roles: Role[]; short?: string }
 export const NAV: NavDef[] = [
   { route: 'resumen', label: 'Resumen', icon: <LayoutDashboard />, roles: ['ceo', 'admin', 'ventas', 'inventario'] },
-  { route: 'resumen', label: 'Mis entregas', icon: <Truck />, roles: ['repartidor'], short: 'Entregas' },
-  { route: 'pedidos', label: 'Pedidos', icon: <ClipboardList />, roles: ['ceo', 'admin', 'ventas', 'inventario', 'repartidor'] },
+  { route: 'pedidos', label: 'Pedidos', icon: <ClipboardList />, roles: ['ceo', 'admin', 'ventas', 'inventario'] },
   { route: 'seguimiento', label: 'Seguimiento', icon: <Columns3 />, roles: ['ceo', 'admin', 'ventas', 'inventario'], short: 'Tablero' },
-  { route: 'productos', label: 'Productos', icon: <Package />, roles: ['ceo', 'admin', 'ventas', 'inventario'] },
+  { route: 'productos', label: 'Inventario', icon: <Boxes />, roles: ['ceo', 'admin', 'ventas', 'inventario'] },
+  { route: 'clientes', label: 'Clientes', icon: <UserRound />, roles: ['ceo', 'admin', 'ventas'] },
+  { route: 'precios', label: 'Precios y promoción', icon: <Tag />, roles: ['ceo', 'admin'], short: 'Precios' },
+  { route: 'costos', label: 'Costos', icon: <Calculator />, roles: ['admin'] },
   { route: 'notificaciones', label: 'Notificaciones', icon: <Bell />, roles: ['ceo', 'admin', 'ventas'], short: 'Avisos' },
   { route: 'reportes', label: 'Reportes', icon: <BarChart3 />, roles: ['ceo', 'admin', 'ventas'] },
   { route: 'auditoria', label: 'Auditoría', icon: <ShieldCheck />, roles: ['ceo', 'admin'] },
@@ -71,21 +73,32 @@ export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCo
 
 export function BottomNav() {
   const { user } = useStore(); const { route, go } = useUi()
-  const items = navFor(user!.role).slice(0, 5)
+  const all = navFor(user!.role)
+  const split = all.length > 5
+  const items = split ? all.slice(0, 4) : all, rest = split ? all.slice(4) : []
+  const [more, setMore] = useState(false)
   const ref = useRef<HTMLElement>(null)
+  const inRest = rest.some(n => n.route === route)
   useLayoutEffect(() => {
     const nav = ref.current; if (!nav) return
     const place = () => { const el = nav.querySelector<HTMLElement>('[aria-current="page"]'); if (!el) { nav.style.setProperty('--ind-w', '0px'); return } nav.style.setProperty('--ind-x', `${el.offsetLeft}px`); nav.style.setProperty('--ind-w', `${el.offsetWidth}px`); nav.dataset.ready = '1' }
     place(); const ro = new ResizeObserver(place); ro.observe(nav); return () => ro.disconnect()
   }, [route, items.length])
   return (
-    <nav className="bottom-nav glass glass-liquid" aria-label="Navegación" ref={ref}>
-      {items.map(n => <button key={n.label} aria-current={route === n.route ? 'page' : undefined} onClick={() => go(n.route)}>{n.icon}<span>{n.short ?? n.label}</span></button>)}
-    </nav>
+    <>
+      {more && <>
+        <div className="scrim" style={{ zIndex: 39 }} onClick={() => setMore(false)} />
+        <div className="more-sheet glass glass-liquid" role="menu" aria-label="Más secciones">
+          {rest.map(n => <button key={n.label} role="menuitem" aria-current={route === n.route ? 'page' : undefined} onClick={() => { setMore(false); go(n.route) }}>{n.icon}<span>{n.label}</span></button>)}
+        </div>
+      </>}
+      <nav className="bottom-nav glass glass-liquid" aria-label="Navegación" ref={ref}>
+        {items.map(n => <button key={n.label} aria-current={route === n.route ? 'page' : undefined} onClick={() => { setMore(false); go(n.route) }}>{n.icon}<span>{n.short ?? n.label}</span></button>)}
+        {split && <button aria-expanded={more} aria-current={inRest ? 'page' : undefined} onClick={() => setMore(m => !m)}><Ellipsis /><span>Más</span></button>}
+      </nav>
+    </>
   )
 }
-
-const TITLES: Record<Route, string> = { resumen: 'Resumen', pedidos: 'Pedidos', seguimiento: 'Seguimiento', productos: 'Productos', notificaciones: 'Notificaciones', reportes: 'Reportes', auditoria: 'Auditoría', usuarios: 'Usuarios' }
 
 export function Topbar() {
   const { user, state, markSeen } = useStore()
@@ -93,7 +106,8 @@ export function Topbar() {
   const [open, setOpen] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
   const canNotif = can(user!.role, 'notifications')
-  const unread = useMemo(() => state.notifs.filter(n => +new Date(n.at) > state.seenAt).length, [state.notifs, state.seenAt])
+  const mine = useMemo(() => state.notifs.filter(n => n.to.includes(user!.role)), [state.notifs, user])
+  const unread = useMemo(() => mine.filter(n => +new Date(n.at) > state.seenAt).length, [mine, state.seenAt])
   useEffect(() => {
     if (!open) return
     const off = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false) }
@@ -101,7 +115,7 @@ export function Topbar() {
     document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc) }
   }, [open])
-  const title = user!.role === 'repartidor' && route === 'resumen' ? 'Mis entregas' : TITLES[route]
+  const title = TITLES[route]
   return (
     <header className="topbar glass-liquid">
       <div className="crumb" key={title} aria-live="polite">{title}</div>
@@ -118,7 +132,7 @@ export function Topbar() {
             <div className="popover glass glass-liquid" role="dialog" aria-label="Últimas notificaciones">
               <div className="card-head" style={{ paddingBottom: 10 }}><h2 style={{ fontSize: 17 }}>Notificaciones</h2><button className="btn btn-sm btn-ghost right" onClick={() => { setOpen(false); go('notificaciones') }}>Ver todas</button></div>
               <div className="list" style={{ maxHeight: 360, overflow: 'auto' }}>
-                {state.notifs.slice(0, 6).map(n => (
+                {mine.slice(0, 6).map(n => (
                   <div key={n.id} className="list-row" style={{ padding: '11px 18px' }}>
                     <span className={`chan ${n.channel}`}>{n.channel === 'telegram' ? <Send /> : <Mail />}</span>
                     <div className="grow"><div className="ellipsis" style={{ fontSize: 13 }}>{n.detail}</div><small>{relTime(n.at)}{n.state === 'fallo' ? ' · falló' : ''}</small></div>
